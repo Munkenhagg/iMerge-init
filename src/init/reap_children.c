@@ -9,6 +9,6 @@ void reap_children(void) {
 	int status;
 	pid_t pid;
 	while ((pid = waitpid(-1, &status, WNOHANG)) > 0) {
-		imerge_service_exited(pid, status);
+		imerge_external_service_exited(pid, status);
 	}
 }

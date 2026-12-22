@@ -9,6 +9,8 @@
 
 struct die_struct die = { false, "" };
 char full_log[PER_SESSION_LOG_SIZE] = "";
+struct service_track_map service_tracker = { .count = 0 };
+struct service service_map[MAX_SERVICES] = { 0 };
 
 int main(void) {
 	environ = initialize_env();
@@ -19,7 +21,6 @@ int main(void) {
 		log_msg(UNIVERSAL_LOG, "\n");
 		goto die;
 	}
-	struct service service_map[MAX_SERVICES] = { 0 };
 	size_t lazylen = 0;
 	size_t count = 0;
 	for (size_t i = 0; i < MAX_SERVICES; i++) {
@@ -86,7 +87,7 @@ int main(void) {
 	#endif
 	for (size_t i = 0; i < count; i++) {
 		log_msg(UNIVERSAL_LOG, service_map[i].displayname);
-		struct service_return r = execute_service(service_map[i]);
+		struct service_return r = execute_service(&service_map[i]);
 		log_msg(UNIVERSAL_LOG, ": ");
 		if (die.now) {
 			log_msg(UNIVERSAL_LOG, "\033[31mFAIL\033[0m\n");
@@ -102,12 +103,19 @@ int main(void) {
 			log_msg(UNIVERSAL_LOG, "\n");
 			goto die;
 		}
+		service_tracker.services[i].service_info_link = &service_map[i];
+		service_tracker.count++;
 		if (r.code != 0) {
 			log_msg(UNIVERSAL_LOG, "\033[38;5;208mFAIL\033[0m\n");
+			service_tracker.services[i].active = false;
 		} else {
 			log_msg(UNIVERSAL_LOG, "\033[32mGOOD\n");
+			service_tracker.services[i].active = true;
 		}
 	}
+
+
+
 	for (size_t j = 0; j < MAX_SERVICES; j++) {
 		if (service_map[j].external && service_map[j].location.external_path != NULL) {
 			free(service_map[j].location.external_path);
