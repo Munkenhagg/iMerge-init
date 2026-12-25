@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <imerge.h>
+#include <imerge-builtin.h>
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
@@ -16,9 +17,7 @@ int main(void) {
 	environ = initialize_env();
 	FILE *config_f;
 	if ((config_f = fopen(CONFIG_FILEPATH, "rb")) == NULL) {
-		log_msg(UNIVERSAL_LOG, "Fatal: Configuration not found at ");
-		log_msg(UNIVERSAL_LOG, CONFIG_FILEPATH);
-		log_msg(UNIVERSAL_LOG, "\n");
+		log_msg(UNIVERSAL_LOG, "Fatal: unable to open configuration file at %s\n", CONFIG_FILEPATH);
 		goto die;
 	}
 	size_t lazylen = 0;
@@ -86,13 +85,11 @@ int main(void) {
 	fprintf(stderr, "count=%zu\n", count);
 	#endif
 	for (size_t i = 0; i < count; i++) {
-		log_msg(UNIVERSAL_LOG, service_map[i].displayname);
-		struct service_return r = execute_service(&service_map[i]);
-		log_msg(UNIVERSAL_LOG, ": ");
+		log_msg(UNIVERSAL_LOG, "- %s\n", service_map[i].displayname);
+		struct service_return r = execute_service(&service_map[i], STARTED_BY_INIT);
+		log_msg(UNIVERSAL_LOG, "%s\n%s: ", r.log, service_map[i].displayname);
 		if (die.now) {
-			log_msg(UNIVERSAL_LOG, "\033[31mFAIL\033[0m\n");
-			log_msg(UNIVERSAL_LOG, "Service called init_die: ");
-			log_msg(UNIVERSAL_LOG, die.reason);
+			log_msg(UNIVERSAL_LOG, "\033[31mFAIL\033[0m\nService called init_die(): %s", die.reason);
 			for (size_t j = 0; j < MAX_SERVICES; j++) {
 				if (service_map[j].external && service_map[j].location.external_path != NULL) {
 					free(service_map[j].location.external_path);
@@ -109,7 +106,7 @@ int main(void) {
 			log_msg(UNIVERSAL_LOG, "\033[38;5;208mFAIL\033[0m\n");
 			service_tracker.services[i].active = false;
 		} else {
-			log_msg(UNIVERSAL_LOG, "\033[32mGOOD\n");
+			log_msg(UNIVERSAL_LOG, "\033[32mGOOD\033[0m\n");
 			service_tracker.services[i].active = true;
 		}
 	}
@@ -122,7 +119,7 @@ int main(void) {
 		}
 		free(service_map[j].displayname);
 		service_map[j].displayname = NULL;
-	}		
+	}
 	return 1;
 
 die: {

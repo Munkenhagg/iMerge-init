@@ -1,4 +1,4 @@
-#define _POSIX_C_SOURCE 200809L 
+#define _POSIX_C_SOURCE 200809L
 #include <imerge.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -7,14 +7,19 @@
 #include <poll.h>
 #include <sys/time.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <string.h>
 
-void finish_suspend(void) {
+NORETURN void finish_suspend(void) {
 	int init_socket = socket(AF_UNIX, SOCK_SEQPACKET, 0);
 	fcntl(init_socket, F_SETFD, FD_CLOEXEC);
 	struct sockaddr_un socketaddr = { .sun_family = AF_UNIX, .sun_path = INIT_COMM_SOCKET_PATH };
 	unlink(socketaddr.sun_path);
 	mode_t old = umask(0177);
-	bind(init_socket, (struct sockaddr *)&socketaddr, sizeof(socketaddr));
+	if(bind(init_socket, (struct sockaddr *)&socketaddr, sizeof(socketaddr)) != 0) {
+		log_msg(UNIVERSAL_LOG, "Failed to bind listener socket! Communication will not work.");
+		log_msg(UNIVERSAL_LOG, strerror(errno));
+	}
 	umask(old);
 	listen(init_socket, 8);
 	struct pollfd p[2] = { { .fd = init_socket, .events = POLLIN }, { .fd = socket_pipe[0], .events = POLLIN } };

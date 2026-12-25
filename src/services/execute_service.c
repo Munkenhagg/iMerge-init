@@ -1,15 +1,13 @@
 #define _POSIX_C_SOURCE 200890L
 #include <imerge.h>
+#include <imerge-builtin.h>
 #include <stdio.h>
 #include <spawn.h>
 #include <signal.h>
-#include <errno.h>
 #include <sys/types.h>
 #include <stddef.h>
 
-// add by init argv function_prt(); also
-
-struct service_return execute_service(struct service *cur_service) {
+struct service_return execute_service(struct service *cur_service, int starter) {
 	if (cur_service->external == true) {
 		FILE *service_binary;
 		struct service_return returninfo = { 0, "" };
@@ -25,7 +23,9 @@ struct service_return execute_service(struct service *cur_service) {
 		sigset_t none;
 		sigset_t all;
 		pid_t npid;
-		char *argv[] = { (char *)cur_service->location.external_path, NULL };
+		char starter_char[2];
+		snprintf(starter_char, sizeof(starter_char), "%d", starter);
+		char *argv[] = { (char *)cur_service->location.external_path, starter_char };
 		sigemptyset(&none);
 		sigfillset(&all);
 		posix_spawnattr_init(&spawnattrib);
@@ -37,6 +37,6 @@ struct service_return execute_service(struct service *cur_service) {
 		posix_spawnattr_destroy(&spawnattrib);
 		return returninfo;
 	} else {
-		return cur_service->location.function_ptr();
+		return cur_service->location.function_ptr(starter);
 	}
 }

@@ -13,6 +13,8 @@ therefor, you can easily strip binary size by commenting out or excluding unused
 
 builtin services should be put in their own directory inside of `src/extra`
 
+Editable configurations should be placed in directly `/etc/imerge-init.d/` ( - Not in `/etc/imerge-init.d/init`)
+
 Every builtin service needs a main header declaring the added function
 
 Every builtin service must also include their own header as standard in C and `<imerge.h>`
@@ -26,7 +28,8 @@ services should have unique names from core C / POSIX functions. it is recommend
 
 ### Directories
 
-- `/etc/imerge-init.d/configs/`: runtime configurations for what services to run, in order. default is default.conf
+- `/etc/imerge-init.d/init`: runtime configurations for what services to run, in order. default is default.conf
+
+- `/etc/imerge-init`
 
 - `/var/log/imerge-init/`: logs
-

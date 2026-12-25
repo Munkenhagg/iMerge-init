@@ -1,1 +1,2 @@
-awk -F, '!/^#/ && NF==4 { printf "SRC += %s\n", $4 }' "$1"
+#!/bin/sh
+awk -F, '!/^#/ && NF>3 { printf "INIT_SRC += %s\n", $4 }' "$1"

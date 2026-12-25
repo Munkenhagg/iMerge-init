@@ -1,0 +1,61 @@
+#include <imerge-shared-defs.h>
+#include <imerge-ctl.h>
+#include <imerge.h>
+#include <stdio.h>
+#include <stddef.h>
+#include <string.h>
+#include <errno.h>
+#include <stdbool.h>
+
+int main(int argc, char **argv) {
+	char helpmsg[] = "iMerge-init command line utility\n\nUsage:\n\thelp: Show this help message\n\tlist-builtins: Show the builtin C services the init system was compiled with\n\tlist-enabled: List the current enabled services in the configuration file\n\tstart <service> [--external]: executes the service provided (treated as a path if --external is used)\n";
+	if (argc < 2) {
+		printf("Not enough arguments\n%s", helpmsg);
+		return 1;
+	}
+	if (strcmp(argv[1], "help") == 0) {
+		printf("%s", helpmsg);
+	}
+	if (strcmp(argv[1], "list-builtins") == 0) {
+		for (size_t i = 0; builtin_service_plain_list[i].name != NULL; i++) {
+			printf("%s - %s\n", builtin_service_plain_list[i].name, (builtin_service_plain_list[i].description != NULL) ? builtin_service_plain_list[i].description : "No info");
+		}
+		return 0;
+	}
+	if (strcmp(argv[1], "list-enabled") == 0) {
+		int c;
+		FILE *conf = fopen(CONFIG_FILEPATH, "rb");
+		if (conf == NULL) {
+			printf("Failed to open imerge-init configuration: %s", strerror(errno));
+			return 1;
+		}
+		bool comment = false;
+		char svcstring[MAX_SERVICES * MAX_PER_SERVICE];
+		for (size_t i = 0; (c = fgetc(conf)) != EOF; i++) {
+			if (c == '\n') {
+				comment = false;
+			}
+			if (c == '#') {
+				comment = true;
+			}
+			if (comment) {
+				continue;
+			}
+			svcstring[i] = (char)c;
+			svcstring[i + 1] = '\0';
+		}
+		if (svcstring[0] == '\0') {
+			printf("No services currently enabled!\n");
+		}
+		printf("%s", svcstring);
+		return 0;
+	}
+	if (strcmp(argv[1], "start") == 0) {
+		if (argc < 3) {
+			printf("Not enough arguments\n");
+			return 1;
+		}
+		send_raw_command("start", argv[2]);
+		return 0;
+	}
+}

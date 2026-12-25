@@ -4,11 +4,15 @@
 #include <stddef.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdlib.h>
 
 int socket_pipe[2];
 
 void setup_sigchld_reap(void) {
-	pipe(socket_pipe);
+	if(!pipe(socket_pipe)) {
+		log_msg(UNIVERSAL_LOG, "FATAL: failed to setup pipe socket for process reaping! Not continuing.");
+		exit(1);
+	}
 	for (int i = 0; i < 2; i++) {
 		fcntl(socket_pipe[i], F_SETFD, FD_CLOEXEC);
 		fcntl(socket_pipe[i], F_SETFL, O_NONBLOCK);
