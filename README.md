@@ -8,7 +8,7 @@ relies preferabbly on builtin C99 functions tho already also supports external s
 
 ## Development / Usage
 
-[builtins.conf](builtins.conf) contains the information for all extra builtin services, in a comma seperated format
+[builtins.conf](src/builtins.conf) contains the information for all extra builtin services, in a comma seperated format
 therefor, you can easily strip binary size by commenting out or excluding unused services in the `builtins.conf`
 
 builtin services should be put in their own directory inside of `src/extra`
