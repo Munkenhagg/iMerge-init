@@ -28,7 +28,7 @@ if you want to print a error message but force init to continue normally, use `r
 
 to make sure the function returns right after `init_die` you should use `return DIE_RETURN;`
 
-services should have unique names from core C / POSIX functions. it is recommended to user a `service_` prefix
+services should have unique names from core C / POSIX functions. it is recommended to use a `service_` prefix
 
 services that return any useful result should have the NO_DISCARD attribute(from `<imerge-shared-defs.h>`) to ensure code correctness on common compilers. if this causes a error/warning about unused-result then you should put it under github issues
 
@@ -40,7 +40,7 @@ a builtin daemon is not supported - only external daemons are allowed
 
 external daemons are signaled SIGTERM as a sign to stop running instead of the ordinary REQUEST_STOP for regular builtins and externals
 
-### argument handling
+### Argument handling
 
 all builtin services get passed core arguments simply as normal C arguments as (int action, int start, char *log)
 `*log` is the log file you should primarily pass to log_msg() as the first argument in a builtin service

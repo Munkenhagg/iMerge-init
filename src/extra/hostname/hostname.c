@@ -1,6 +1,6 @@
 #define _DEFAULT_SOURCE
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include <unistd.h>
 #include "hostname.h"
 #include <stdio.h>

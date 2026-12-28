@@ -1,6 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include <stdio.h>
 #include <spawn.h>
 #include <signal.h>
@@ -13,6 +13,11 @@
 
 NO_DISCARD struct service_return execute_service(struct service *cur_service, int action, int starter, char *return_log) {
 	if (cur_service->external == true) {
+		if (action == REQUEST_STOP && cur_service->external && cur_service->daemon) {
+			int stopcode = stop_edaemon(cur_service);
+			track_stopped_service(cur_service, stopcode);
+			return SUCCESS;
+		}
 		struct service_return returninfo = { 0, "" };
 		posix_spawnattr_t spawnattrib;
 		sigset_t none;
@@ -36,11 +41,6 @@ NO_DISCARD struct service_return execute_service(struct service *cur_service, in
 			return EXECUTE_SERVICE_FD_FAIL;
 		}
 		close(fd);
-		if (action == REQUEST_STOP && cur_service->external && cur_service->daemon) {
-			int stopcode = stop_edaemon(cur_service);
-			track_stopped_service(cur_service, stopcode);
-			return SUCCESS;
-		}
 		char **envp = initialize_env(log_path);
 		sigemptyset(&none);
 		sigfillset(&all);

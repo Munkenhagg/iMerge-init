@@ -1,4 +1,4 @@
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include <imerge.h>
 #include <stdio.h>
 

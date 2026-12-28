@@ -1,5 +1,5 @@
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include "early_mount.h"
 #include <sys/stat.h>
 #include <sys/mount.h>

@@ -1,5 +1,5 @@
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include "test.h"
 
 struct service_return service_test(int action, int start, char *log) {

@@ -1,5 +1,5 @@
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 
 void track_stopped_service(struct service *svc, int code) {
 	if (code == SERVICE_NOT_STOPPING) {

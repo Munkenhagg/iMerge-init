@@ -29,9 +29,12 @@ int main(int argc, char **argv) {
 			printf("Failed to open imerge-init configuration: %s", strerror(errno));
 			return 1;
 		}
+		size_t s = 0;
 		bool comment = false;
 		char svcstring[MAX_SERVICES * MAX_PER_SERVICE];
-		for (size_t i = 0; (c = fgetc(conf)) != EOF; i++) {
+		bool last_was_nl = true;
+		svcstring[0] = '\0';
+		while ((c = fgetc(conf)) != EOF) {
 			if (c == '\n') {
 				comment = false;
 			}
@@ -41,14 +44,26 @@ int main(int argc, char **argv) {
 			if (comment) {
 				continue;
 			}
-			svcstring[i] = (char)c;
-			svcstring[i + 1] = '\0';
+			if (s + 1 < sizeof(svcstring)) {
+				if (c == '\n' && last_was_nl) {
+					continue;
+				}
+				svcstring[s] = (char)c;
+				svcstring[s + 1] = '\0';
+				s++;
+				last_was_nl = (c == '\n');
+			}
 		}
 		if (svcstring[0] == '\0') {
 			printf("No services currently enabled!\n");
 		}
 		printf("%s", svcstring);
 		return 0;
+	}
+	if (strcmp(argv[1], "clean-logs") == 0) {
+		printf("Cleaning up log files");
+		char s[] = "clean_logs";
+		send_raw_command("start", s);
 	}
 	if (strcmp(argv[1], "start") == 0) {
 		if (argc < 3) {

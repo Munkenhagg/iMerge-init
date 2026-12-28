@@ -1,6 +1,6 @@
 #define _DEFAULT_SOURCE
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include "kmodules.h"
 #include <unistd.h>
 #include <sys/syscall.h>

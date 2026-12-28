@@ -1,5 +1,5 @@
 #include <imerge.h>
-#include <imerge-builtin.h>
+#include <imerge-shared-functions.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 
