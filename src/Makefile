@@ -20,6 +20,7 @@ CTL_BIN = out/imerge-ctl
 BIN = $(INIT_BIN) $(CTL_BIN)
 PROPS = $(addprefix /etc/imerge-init.d/,init/default.conf kmodules.conf)
 LIBDIR = /usr/local/lib64
+BINDIR = /usr/local/bin
 LIBSO = out/libimerge.so
 LIBA = out/libimerge.a
 VER = 1.0.0
@@ -89,6 +90,10 @@ out/%.o: %.c Makefile
 setup_etc:
 	@./scripts/setup_etc.sh
 
+install_core: $(INIT_BIN) $(CTL_BIN)
+	@echo "COPY    $^"
+	@install -Dm755 -t $(BINDIR) $^
+
 install_props: $(PROPS)
 
 install_libs: $(LIBSO) $(LIBA)
@@ -100,7 +105,7 @@ install_libs: $(LIBSO) $(LIBA)
 	@echo "SYM     $(LIBA)"
 	@ln -sf $(LIBDIR)/$(notdir $(LIBA).$(VER)) $(LIBDIR)/$(notdir $(LIBA))
 
-install: $(BIN) $(LIBSO) $(LIBA) setup_etc install_libs install_props
+install: $(BIN) $(LIBSO) $(LIBA) setup_etc install_core install_libs install_props
 
 uninstall:
 	@rm -f $(LIBDIR)/$(notdir $(LIBSO).$(VER))
@@ -109,8 +114,10 @@ uninstall:
 	@rm -f $(LIBDIR)/$(notdir $(LIBA).$(VER))
 	@rm -f $(LIBDIR)/$(notdir $(LIBA).$(VERMAJOR))
 	@rm -f $(LIBDIR)/$(notdir $(LIBA))
+	@rm -f $(BINDIR)/$(notdir $(INIT_BIN))
+	@rm -f $(BINDIR)/$(notdir $(CTL_BIN))
 
 clean:
 	@rm -rf out/ generated/ include/generated/
 
-.PHONY: setup_etc install install_props install_libs clean uninstall
+.PHONY: setup_etc install install_core install_props install_libs clean uninstall
