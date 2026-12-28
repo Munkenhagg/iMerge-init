@@ -11,6 +11,6 @@
 #define KMOD_LIST_FILE "/etc/imerge-init.d/kmodules.conf"
 #endif
 
-struct service_return service_kmodules(int start);
+struct service_return service_kmodules(int action, int start, char *log);
 
 #endif

@@ -19,6 +19,14 @@ int send_raw_command(const char *op, char *args) {
 	if (send(fd, cmd, strlen(cmd), MSG_NOSIGNAL) < 0) {
 		printf("Failed to send data to socket: %s\n", strerror(errno));
 	}
+	char retmsg[4096];
+	ssize_t n = recv(fd, retmsg, sizeof(retmsg), 0);
+	if (n < 0) {
+		printf("Failed to receive data from socket: %s\n", strerror(errno));
+	} else {
+		retmsg[n] = '\0';
+		puts(retmsg);
+	}
 	close(fd);
 	return 0;
 }

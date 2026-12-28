@@ -5,7 +5,9 @@
 #include <sys/mount.h>
 #include <errno.h>
 
-struct service_return service_early_mount(int start) {
+struct service_return service_early_mount(int action, int start, char *log) {
+	(void)action;
+	(void)log;
 	if (start != STARTED_BY_INIT) {
 		return FAILURE("Refusing to mount critical runtime partitions when already booted.\n");
 	}
@@ -18,7 +20,7 @@ struct service_return service_early_mount(int start) {
 		return DIE_RETURN;
 	}
 	if (mkdir("/dev", 0755) == -1 && errno != EEXIST) {
-		init_die("Failed to create dir /dev!\n"); 
+		init_die("Failed to create dir /dev!\n");
 		return DIE_RETURN;
 	}
 	if (mount("proc", "/proc", "proc", MS_RELATIME, NULL) != 0 && errno != EBUSY) {

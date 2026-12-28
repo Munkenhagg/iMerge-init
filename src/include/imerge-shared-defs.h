@@ -16,6 +16,8 @@
 #ifndef MAX_SERVICES
 #define MAX_SERVICES 64
 #endif
+#ifndef TIMER_LATENCY_MS
+#define TIMER_LATENCY_MS 10
 #endif
 
 #if defined(__GNUC__)
@@ -24,4 +26,13 @@
 #define NORETURN _Noreturn
 #else
 #define NORETURN
+#endif
+#if defined(__GNUC__) && (__GNUC__ > 3 || (__GNUC__ == 3 && __GNUC_MINOR__ >= 4))
+#define NO_DISCARD __attribute__((warn_unused_result))
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+#define NO_DISCARD [[nodiscard]]
+#else
+#define NO_DISCARD
+#endif
+
 #endif

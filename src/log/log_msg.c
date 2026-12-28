@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <imerge.h>
+#include <imerge-shared-functions.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
@@ -28,4 +29,5 @@ void log_msg(char *var, const char *frmt , ...) {
 	}
 	memcpy(var + used, buf, copy_len);
 	var[used + copy_len] = '\0';
+	return;
 }

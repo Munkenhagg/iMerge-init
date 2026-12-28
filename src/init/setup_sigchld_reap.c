@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include <imerge.h>
+#include <imerge-shared-functions.h>
 #include <unistd.h>
 #include <stddef.h>
 #include <fcntl.h>

@@ -1,4 +1,5 @@
 #include <imerge.h>
+#include <imerge-shared-functions.h>
 #include <stdio.h>
 #include <stddef.h>
 

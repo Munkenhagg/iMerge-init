@@ -12,7 +12,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-struct service_return service_kmodules(int start) {
+struct service_return service_kmodules(int action, int start, char *log) {
+	(void)action;
 	(void)start;
 	char *modules[MAX_KERNEL_MODULES] = {0};
 	int field = 0;
@@ -24,7 +25,7 @@ struct service_return service_kmodules(int start) {
 	FILE *listf = fopen(KMOD_LIST_FILE, "rb");
 	if (listf == NULL) {
 		int errnoold = errno;
-		log_msg(UNIVERSAL_LOG, "Could not open \'%s\': ", KMOD_LIST_FILE);
+		log_msg(log, "Could not open \'%s\': ", KMOD_LIST_FILE);
 		errno = errnoold;
 		return FAILURE(strerror(errno));
 	}
@@ -44,7 +45,7 @@ struct service_return service_kmodules(int start) {
 			}
 			modules[field] = strdup(token);
 			if (!modules[field]) {
-				log_msg(UNIVERSAL_LOG, "strdup failed: %s\n", strerror(errno));
+				log_msg(log, "strdup failed: %s\n", strerror(errno));
 				fail = true;
 				break;
 			}
@@ -76,12 +77,12 @@ struct service_return service_kmodules(int start) {
 		#endif
 		int fdesc = open(modules[i], O_RDONLY | O_CLOEXEC);
 		if (fdesc < 0) {
-			log_msg(UNIVERSAL_LOG, "Failed to open fd for kernel module %s: %s\n", modules[i], strerror(errno));
+			log_msg(log, "Failed to open fd for kernel module %s: %s\n", modules[i], strerror(errno));
 			continue;
 		}
 		long r = syscall(SYS_finit_module, fdesc, "", 0);
 		if (r < 0 && errno != EEXIST) {
-			log_msg(UNIVERSAL_LOG, "Failed to initialize kernel module %s: %s\n", modules[i], strerror(errno));
+			log_msg(log, "Failed to initialize kernel module %s: %s\n", modules[i], strerror(errno));
 			close(fdesc);
 			continue;
 		}

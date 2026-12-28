@@ -52,10 +52,29 @@ int main(int argc, char **argv) {
 	}
 	if (strcmp(argv[1], "start") == 0) {
 		if (argc < 3) {
-			printf("Not enough arguments\n");
+			printf("start: Not enough arguments\n");
 			return 1;
 		}
-		send_raw_command("start", argv[2]);
+		char args[MAX_PER_SERVICE + 32] = "";
+		size_t off = 0;
+		for (int i = 2; i < argc; i++) {
+			int n = snprintf(args + off, sizeof(args) - off, "%s%s", i > 2 ? " " : "", argv[i]);
+			if (n < 0 || (size_t)n >= sizeof(args) - off) {
+				printf("Too long arguments\n");
+			}
+			off += (size_t)n;
+		}
+		send_raw_command("start", args);
 		return 0;
 	}
+	if (strcmp(argv[1], "stop") == 0) {
+		if (argc < 3) {
+			printf("stop: Not enough arguments");
+			return 1;
+		}
+		send_raw_command("stop", argv[2]);
+		return 0;
+	}
+	printf("Not a operation: %s\n%s", argv[1], helpmsg);
+	return 1;
 }

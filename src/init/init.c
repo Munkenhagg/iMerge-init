@@ -5,31 +5,32 @@
 #include <ctype.h>
 #include <string.h>
 #include <stddef.h>
-#include <time.h>
 #include <stdlib.h>
 
 struct die_struct die = { false, "" };
 char full_log[PER_SESSION_LOG_SIZE] = "";
 struct service_track_map service_tracker = { .count = 0 };
-struct service service_map[MAX_SERVICES] = { 0 };
 
 int main(void) {
-	environ = initialize_env();
+	environ = initialize_env(NULL);
 	FILE *config_f;
 	if ((config_f = fopen(CONFIG_FILEPATH, "rb")) == NULL) {
 		log_msg(UNIVERSAL_LOG, "Fatal: unable to open configuration file at %s\n", CONFIG_FILEPATH);
-		goto die;
+		handle_die();
+		return 1;
 	}
+	struct service *service_map = calloc(MAX_SERVICES, sizeof(struct service));
 	size_t lazylen = 0;
 	size_t count = 0;
 	for (size_t i = 0; i < MAX_SERVICES; i++) {
-		service_map[count].external = false;
+		memset(&service_map[count], 0, sizeof service_map[count]);
 		char input[MAX_PER_SERVICE] = "";
 		size_t offset = 0;
+		bool valid = false;
 		bool last_was_space = false;
 		bool comment = false;
 		int c;
-		while ((c = fgetc(config_f)) != '\n' && c != EOF) {
+		while ((c = fgetc(config_f)) != '\n' && c != EOF && lazylen < MAX_PER_SERVICE - 1) {
 			if (comment) {
 				continue;
 			}
@@ -41,13 +42,19 @@ int main(void) {
 			if (complete_section && last_was_space) {
 				continue;
 			}
+
+			input[lazylen] = (char)c;
+			input[lazylen + 1] = '\0';
+			lazylen++;
 			if (!complete_section) {
-				input[lazylen] = (char)c;
-				input[lazylen + 1] = '\0';
-				lazylen++;
 				last_was_space = false;
 			} else {
 				last_was_space = true;
+			}
+			if (strcmp(input + offset, "daemon") == 0 && complete_section) {
+				service_map[count].daemon = true;
+				offset += 6;
+				continue;
 			}
 			if (strcmp(input + offset, "external") == 0 && complete_section) {
 				service_map[count].external = true;
@@ -55,25 +62,28 @@ int main(void) {
 				continue;
 			}
 		}
-		if (input[offset] != '\0') {
+		if (service_map[count].daemon && !service_map[count].external) {
+			log_msg(UNIVERSAL_LOG, "service entry %zu: %s: Cannot be non-external daemon service!!! skipping.", count, input + offset);
+			valid = false;
+		} else if (input[offset] != '\0') {
 			#ifdef DEBUG_BUILD
-			fprintf(stderr, "token='%s'\n", input + offset);
+			printf("token='%s'\n", input + offset);
 			#endif
 			if (service_map[count].external) {
-				size_t pathlen = strlen(input + offset) + 1;
-				char *copy = malloc(pathlen);
-				memcpy(copy, input + offset, pathlen);
-				service_map[count].location.external_path = copy;
+				service_map[count].location.external_path = strdup(input + offset);
+				service_map[count].displayname = strdup(input + offset);
 			} else {
 				service_map[count].location.function_ptr = lookup_builtin_service(input + offset);
-				size_t namelen = strlen(input + offset) + 1;
-				char *copy = malloc(namelen);
-				memcpy(copy, input + offset, namelen);
-				service_map[count].displayname = copy;
+				if (service_map[count].location.function_ptr != NULL) {
+					service_map[count].displayname = strdup(input + offset);
+				}
 			}
-			if (service_map[count].location.function_ptr != NULL) {
-				count++;
-			}
+			valid = ((service_map[count].external) ? (service_map[count].location.external_path != NULL) : service_map[count].location.function_ptr != NULL);
+		}
+		if (valid) {
+			count++;
+		} else {
+			free(service_map[count].displayname);
 		}
 		lazylen = 0;
 		if (c == EOF) {
@@ -86,53 +96,32 @@ int main(void) {
 	#endif
 	for (size_t i = 0; i < count; i++) {
 		log_msg(UNIVERSAL_LOG, "- %s\n", service_map[i].displayname);
-		struct service_return r = execute_service(&service_map[i], STARTED_BY_INIT);
+		struct service_return r = execute_service(&service_map[i], REQUEST_START, STARTED_BY_INIT, UNIVERSAL_LOG);
 		log_msg(UNIVERSAL_LOG, "%s\n%s: ", r.log, service_map[i].displayname);
 		if (die.now) {
 			log_msg(UNIVERSAL_LOG, "\033[31mFAIL\033[0m\nService called init_die(): %s", die.reason);
 			for (size_t j = 0; j < MAX_SERVICES; j++) {
-				if (service_map[j].external && service_map[j].location.external_path != NULL) {
-					free(service_map[j].location.external_path);
-				}
-				free(service_map[j].displayname);
-				service_map[j].displayname = NULL;
+				release_svc_strings(&service_map[j]);
 			}
+			free(service_map);
 			log_msg(UNIVERSAL_LOG, "\n");
-			goto die;
+			handle_die();
+			return 1;
 		}
-		service_tracker.services[i].service_info_link = &service_map[i];
-		service_tracker.count++;
 		if (r.code != 0) {
 			log_msg(UNIVERSAL_LOG, "\033[38;5;208mFAIL\033[0m\n");
-			service_tracker.services[i].active = false;
 		} else {
 			log_msg(UNIVERSAL_LOG, "\033[32mGOOD\033[0m\n");
-			service_tracker.services[i].active = true;
 		}
 	}
 
+	finish_suspend();
 
-
-	for (size_t j = 0; j < MAX_SERVICES; j++) {
-		if (service_map[j].external && service_map[j].location.external_path != NULL) {
-			free(service_map[j].location.external_path);
-		}
-		free(service_map[j].displayname);
-		service_map[j].displayname = NULL;
+	for (size_t j = 0; service_map[j].displayname != NULL; j++) {
+		release_svc_strings(&service_map[j]);
 	}
+	free(service_map);
+	handle_die();
+	free(environ);
 	return 1;
-
-die: {
-	struct timespec ts;
-	struct tm tm;
-	char stamp[32];
-	char path[256];
-	clock_gettime(CLOCK_REALTIME, &ts);
-	localtime_r(&ts.tv_sec, &tm);
-	strftime(stamp, sizeof stamp, "%Y-%m-%d_%H-%M-%S", &tm);
-	snprintf(path, sizeof path, "/var/log/imerge-init/imerge-init-%s.log", stamp);
-
-	save_log(path, UNIVERSAL_LOG);
-	return 1;
-}
 }
