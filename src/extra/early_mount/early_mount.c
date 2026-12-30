@@ -27,11 +27,11 @@ struct service_return service_early_mount(int action, int start, char *log) {
 		init_die("Failed to mount /proc!\n");
 		return DIE_RETURN;
 	}
-	if (mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID | MS_NOEXEC | MS_RELATIME, NULL) != 0) {
+	if (mount("devtmpfs", "/dev", "devtmpfs", MS_NOSUID | MS_NOEXEC | MS_RELATIME, NULL) != 0 && errno != EBUSY) {
 		init_die("Failed to mount /dev!\n");
 		return DIE_RETURN;
 	}
-	if (mount("sysfs", "/sys", "sysfs", MS_RELATIME, NULL) != 0) {
+	if (mount("sysfs", "/sys", "sysfs", MS_RELATIME, NULL) != 0 && errno != EBUSY) {
 		init_die("Failed to mount /sys!\n");
 		return DIE_RETURN;
 	}

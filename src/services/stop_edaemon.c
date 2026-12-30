@@ -16,6 +16,7 @@ int stop_edaemon(struct service *svc) {
 	}
 	if (pid > 1) {
 		kill(-pid, SIGTERM);
+		kill(-pid, SIGHUP);
 	}
 	return 0;
 }

@@ -28,6 +28,7 @@ typedef struct service_return (*imerge_service_builtin)(int, int, char*);
 struct service {
 	bool external;
 	bool daemon;
+	bool private_session;
 	char *displayname;
 	union {
 		char *external_path;

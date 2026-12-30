@@ -48,9 +48,16 @@ NO_DISCARD struct service_return execute_service(struct service *cur_service, in
 		posix_spawnattr_setsigmask(&spawnattrib, &none);
 		posix_spawnattr_setsigdefault(&spawnattrib, &all);
 		posix_spawnattr_setpgroup(&spawnattrib, 0);
-		posix_spawnattr_setflags(&spawnattrib, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
+		short flags = POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF;
+		if (!cur_service->private_session) {
+			flags |= POSIX_SPAWN_SETPGROUP;
+		}
+		posix_spawnattr_setflags(&spawnattrib, flags);
 		returninfo.code = posix_spawn(&npid, cur_service->location.external_path, NULL, &spawnattrib, argv, envp);
 		free(envp);
+		#ifdef DEBUG_BUILD
+		log_msg(UNIVERSAL_LOG, "spawn %s: %s (pid %d)", cur_service->location.external_path, strerror(returninfo.code), returninfo.code ? -1 : (int)npid);
+		#endif
 		if (action == REQUEST_START) {
 			track_service(cur_service, returninfo.code, npid);
 		} else {

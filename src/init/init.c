@@ -51,15 +51,21 @@ int main(void) {
 			} else {
 				last_was_space = true;
 			}
-			if (strcmp(input + offset, "daemon") == 0 && complete_section) {
-				service_map[count].daemon = true;
-				offset += 6;
-				continue;
-			}
-			if (strcmp(input + offset, "external") == 0 && complete_section) {
-				service_map[count].external = true;
-				offset += 8;
-				continue;
+			if (complete_section) {
+				input[lazylen - 1] = '\0';
+				char *word = input + offset;
+				if (strcmp(word, "private") == 0) {
+					service_map[count].private_session = true;
+				} else if (strcmp(word, "daemon") == 0) {
+					service_map[count].daemon = true;
+				} else if (strcmp(word, "external") == 0) {
+					service_map[count].external = true;
+				} else {
+					input[lazylen - 1] = ' ';
+					continue;
+				}
+				lazylen = offset;
+				input[lazylen] = '\0';
 			}
 		}
 		if (service_map[count].daemon && !service_map[count].external) {

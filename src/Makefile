@@ -1,6 +1,6 @@
 CC ?= gcc
 STRIP = strip
-CFLAGS = -std=c99 -O3 -fPIC -Wall -Wextra -pedantic-errors -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion -Wcast-qual -Wcast-align -Wpointer-arith -Wwrite-strings -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wnested-externs -Wbad-function-cast -Wredundant-decls -Wundef -Wunused-macros -Wfloat-equal -Wformat=2 -Wswitch-enum -Wswitch-default -Wimplicit-fallthrough -Wvla -Wuninitialized -Wstrict-aliasing -Wnull-dereference -Wmissing-noreturn -Wunreachable-code -fno-omit-frame-pointer -Werror=unused-result -DDEBUG_BUILD
+CFLAGS = -std=c99 -O2 -fPIC -Wall -Wextra -pedantic-errors -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion -Wcast-qual -Wcast-align -Wpointer-arith -Wwrite-strings -Wstrict-prototypes -Wmissing-prototypes -Wmissing-declarations -Wold-style-definition -Wnested-externs -Wbad-function-cast -Wredundant-decls -Wundef -Wunused-macros -Wfloat-equal -Wformat=2 -Wswitch-enum -Wswitch-default -Wimplicit-fallthrough -Wvla -Wuninitialized -Wstrict-aliasing -Wnull-dereference -Wmissing-noreturn -Wunreachable-code -fno-omit-frame-pointer -Werror=unused-result
 STRIPFLAGS = --strip-all --remove-section=.comment --remove-section=.note --remove-section=.note.gnu.build-id --remove-section=.note.ABI-tag
 INCLUDE = -Iinclude
 INIT_SRC := devel/service_active.c devel/make_return.c devel/await_service.c devel/release_svc_entry.c devel/release_svc_strings.c init/initialize_env.c init/setup_sigchld_reap.c init/reap_children.c init/on_chld.c init/imerge_service_exited.c init/init.c communicate/finish_suspend.c communicate/decode_socket_command.c log/log_msg.c log/init_die.c log/save_log.c services/execute_service.c services/track_service.c services/track_stopped_service.c services/stop_edaemon.c services/lookup_builtin_service.c generated/generated_builtin_service_table.c init/handle_die.c
@@ -30,7 +30,7 @@ LIB_SRC = log/log_msg.c log/init_die.c devel/make_return.c devel/service_active.
 LIB_OBJ = $(patsubst %.c,out/%.o,$(LIB_SRC))
 HEADERS = imerge-shared-defs.h imerge-shared-functions.h
 
-all: $(BIN) $(LIBSO) $(LIBA)
+all: $(BIN) $(LIBSO) $(LIBA) externals
 
 $(BUILTIN_SERVICE_MK): builtins.conf scripts/gen_builtin_service_src.sh
 	@mkdir -p $(dir $@)
@@ -70,7 +70,7 @@ $(LIBSO).$(VER): $(LIB_OBJ)
 
 $(LIBA).$(VER): $(LIB_OBJ)
 	@echo "AR      $@"
-	@ar rcs $@ $(LIBSRC)
+	@ar rcs $@ $(LIB_OBJ)
 
 $(LIBSO): $(LIBSO).$(VER)
 
@@ -92,6 +92,12 @@ out/%.o: %.c Makefile
 setup_etc:
 	@./scripts/setup_etc.sh
 
+externals: $(LIBA)
+	@$(MAKE) VER=$(VER) LIBA=../$(LIBA) -C external_core
+
+install_externals: externals
+	@$(MAKE) install -C external_core
+
 install_core: $(INIT_BIN) $(CTL_BIN)
 	@echo "COPY    $^"
 	@install -Dm755 -t $(BINDIR) $^
@@ -108,10 +114,10 @@ install_libs: $(LIBSO) $(LIBA)
 	@ln -sf $(LIBDIR)/$(notdir $(LIBA).$(VER)) $(LIBDIR)/$(notdir $(LIBA))
 
 install_headers:
-	@echo "COPY $(HEADERS)"
+	@echo "COPY    $(HEADERS)"
 	@install -Dm644 -t $(HEADERDIR) $(addprefix include/, $(HEADERS))
 
-install: $(BIN) $(LIBSO) $(LIBA) setup_etc install_core install_libs install_headers install_props
+install: $(BIN) $(LIBSO) $(LIBA) setup_etc install_core install_libs install_headers install_externals install_props
 
 uninstall:
 	@rm -f $(LIBDIR)/$(notdir $(LIBSO).$(VER))
@@ -123,8 +129,9 @@ uninstall:
 	@rm -f $(BINDIR)/$(notdir $(INIT_BIN))
 	@rm -f $(BINDIR)/$(notdir $(CTL_BIN))
 	@rm -f $(addprefix $(HEADERDIR/), $(HEADERS))
+	@$(MAKE) uninstall -C external_core
 
 clean:
-	@rm -rf out/ generated/ include/generated/
+	@rm -rf $(wildcard out/*) generated/ include/generated/
 
-.PHONY: setup_etc install install_core install_props install_libs install_headers clean uninstall
+.PHONY: setup_etc install install_core install_props install_libs install_headers externals install_externals clean uninstall
